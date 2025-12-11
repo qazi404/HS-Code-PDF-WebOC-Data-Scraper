@@ -215,6 +215,17 @@ def save_data(df):
 
     
     print("current Counter: ", dataSavingCounter)
+    def clean_data(df):
+        """Removes emojis, newlines, and special characters from DataFrame."""
+        def clean_text(text):
+            if isinstance(text, str):
+                # Remove emojis
+                text = text.encode('ascii', 'ignore').decode('ascii')
+                # Remove newlines and special characters
+                text = re.sub(r'[^\x20-\x7E]', '', text)  # Keeps only printable ASCII characters
+            return text
+
+        return df.applymap(clean_text)
     
     try:
         # reader = pd.read_excel(outputExcelPath)
@@ -226,6 +237,24 @@ def save_data(df):
         dataSavingCounter += len(df)
     except FileNotFoundError:
         df.to_excel(outputExcelPath, index=False)
+    except Exception as e:
+        print(f"An Exception Occurred: {e}")
+    
+        # Clean problematic data and retry
+        print("Cleaning data and retrying...")
+        df = clean_data(df)
+    
+        try:
+            writer = pd.ExcelWriter(outputExcelPath, engine='openpyxl', mode='a', if_sheet_exists='overlay')
+            df.to_excel(writer, index=False, header=False, startrow=dataSavingCounter + 1)
+            print("Wrote into Excel after cleaning")
+            writer.close()
+    
+            dataSavingCounter += len(df)
+    
+        except Exception as e:
+            print(f"Retry failed: {e}")
+        
 
 
 
